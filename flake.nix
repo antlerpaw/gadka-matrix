@@ -40,6 +40,8 @@
               openRegistration = false;
             };
             system.stateVersion = "25.05";
+            fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
+            boot.loader.grub.devices = [ "/dev/sda" ];
           }
         ];
       };
