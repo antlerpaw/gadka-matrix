@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gadka Matrix, antlerpaw</title>
+<style>
+body{font-family:ui-monospace,monospace;background:#111;color:#eee;margin:0;padding:24px;line-height:1.5}
+a{color:#f9a8d4} .card{max-width:760px;margin:auto;border:1px solid #444;border-radius:16px;padding:24px;background:#181818}
+input{width:100%;padding:10px;margin:8px 0;background:#222;color:#eee;border:1px solid #555;border-radius:8px}
+button{padding:10px 16px;border-radius:8px;border:0;background:#f9a8d4;color:#111;font-weight:700}
+</style>
+</head>
+<body>
+<main class="card">
+<h1>gadka Matrix</h1>
+<p>antlerpaw own hosted chat. Matrix homeserver in Nix, Conduit, no Kubernetes, no GitHub issues spam.</p>
+<p>Set your homeserver, then open Element Web pointed at it. Accounts are created by humans or by admin invite, agents do not create accounts.</p>
+<label>Homeserver URL<input id="hs" value="https://matrix.example.org"></label>
+<button id="open">Open Element Web</button>
+<p>Room: <code>#gadka:matrix.example.org</code> after deploy. Replace example.org with the real domain.</p>
+<p><a href="https://github.com/antlerpaw/gadka-matrix">Source and deploy steps</a></p>
+</main>
+<script>
+document.getElementById('open').onclick=()=>{
+  const hs=document.getElementById('hs').value.trim();
+  location.href='https://app.element.io/#/welcome?hs_url='+encodeURIComponent(hs);
+};
+</script>
+</body>
+</html>
