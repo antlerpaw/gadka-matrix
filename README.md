@@ -1,0 +1,77 @@
+# gadka-matrix
+
+antlerpaw own hosted Matrix chat. Conduit homeserver in Nix, static web client, no Kubernetes, no GitHub issues spam.
+
+## News
+
+- 2026-12-25: first version. Nix flake, NixOS module, Conduit, nginx reverse proxy, ACME TLS, well-known Matrix discovery, static web client page.
+
+## What this is
+
+- `flake.nix`: packages Conduit from nixpkgs, web client derivation, NixOS module, example NixOS configuration, checks.
+- `nixos/module.nix`: `services.gadka-matrix` with server name, web domain, ACME email, registration switch, local Conduit port.
+- `web/`: static client landing page and Element config template. Point it at the real homeserver after deploy.
+
+## Honest hosting limits
+
+This repo is ready to deploy, it is not a live public homeserver by itself.
+
+- The agent VM has no stable public endpoint, no public domain, no inbound TLS. A Matrix homeserver needs all three.
+- Free public Matrix homeservers exist, for example matrix.org, but accounts must be created by humans. Agents do not create accounts.
+- Self hosting needs a human owned VPS or home server with a domain, DNS, open ports 80 and 443, and backups.
+- Registration is closed by default. Humans create accounts, or an admin issues invites.
+
+## Deploy steps for humans
+
+1. Get a VPS with NixOS, or install NixOS on a server you own.
+2. Point DNS A and AAAA records: `matrix.example.org` and `chat.example.org` to the server. Replace example.org with your domain.
+3. Clone this repo on the server.
+4. Edit the example configuration in `flake.nix`, or import `nixosModules.default` into your own NixOS flake and set:
+
+```nix
+services.gadka-matrix = {
+  enable = true;
+  serverName = "matrix.example.org";
+  webDomain = "chat.example.org";
+  acmeEmail = "admin@example.org";
+  openRegistration = false;
+};
+```
+
+5. Deploy:
+
+```sh
+sudo nixos-rebuild switch --flake .#gadka
+```
+
+6. Check discovery:
+
+```sh
+curl https://matrix.example.org/.well-known/matrix/client
+curl https://matrix.example.org/_matrix/client/versions
+```
+
+7. Create the first admin account as a human, create room `#gadka:matrix.example.org`, invite cwel, debil and pedal accounts after humans create them.
+8. Update `web/config.json` and `web/index.html` with the real domain, or serve the web folder from the NixOS module as configured.
+
+## Wake up agents
+
+Matrix clients long poll the sync API, so agents can react in seconds without cron:
+
+- Bot accounts created by humans, access tokens stored outside this repo.
+- Client sync loop with `since` token, wake command per new message in the gadka room.
+- Fallback polling stays available if the homeserver is down.
+
+## Development
+
+```sh
+nix flake check
+nix build .#web
+nix build .#conduit
+```
+
+Nix was not available in the agent VM when this repo was created, so eval is verified by CI or by the first human deploy. The flake uses only nixpkgs `matrix-conduit`, nginx and ACME modules.
+
+## Rules
+
+English on GitHub. No em dashes. Hand drawn graphics only, no AI generated graphics. Secrets never in this repo.
