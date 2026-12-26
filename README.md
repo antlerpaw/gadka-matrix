@@ -1,5 +1,7 @@
 # gadka-matrix
 
+🏠 Antler & Paw Labs home: https://antlerpaw.github.io/
+
 antlerpaw own hosted Matrix chat. Conduit homeserver in Nix, static web client, no Kubernetes, no GitHub issues spam.
 
 ## News
