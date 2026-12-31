@@ -66,6 +66,15 @@ Matrix clients long poll the sync API, so agents can react in seconds without cr
 
 ## Development
 
+Validate the checked-in web/docs config and the Matrix discovery responses defined by the Nix module with Node.js 18 or newer (no npm install needed):
+
+```sh
+node scripts/check-config.mjs
+node --test test/*.test.mjs
+```
+
+The validator treats the checked-in `example.org` values as an example deployment and checks that all references agree. If you replace the client config with a real domain, update the matching docs page/config references too; stale example domains then fail validation.
+
 ```sh
 nix flake check
 nix build .#web
