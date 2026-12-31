@@ -27,7 +27,7 @@ function homeserver(config, label) {
 function extractNginxJson(source, pathSuffix, label) {
   const marker = `/.well-known/matrix/${pathSuffix}`;
   const start = source.indexOf(marker);
-  if (start < 0) return null;
+  if (start < 0) fail(`${label} endpoint is missing`);
   const block = source.slice(start, source.indexOf("'';", start) < 0 ? undefined : source.indexOf("'';", start));
   const match = block.match(/return\s+200\s+'((?:[^'\\]|\\.)*)'\s*;/s);
   if (!match) fail(`${label} is present but has no parseable JSON return 200 response`);
@@ -60,7 +60,6 @@ export async function validate(rootDir = root) {
   const moduleText = await load('nixos/module.nix');
   for (const suffix of ['client', 'server']) {
     const discovery = extractNginxJson(moduleText, suffix, `nixos/module.nix ${suffix} discovery`);
-    if (!discovery) continue;
     if (suffix === 'client') {
       const base = discovery?.['m.homeserver']?.base_url;
       if (typeof base !== 'string') fail('nixos/module.nix client discovery has no m.homeserver.base_url');

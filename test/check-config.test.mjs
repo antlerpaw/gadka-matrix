@@ -59,6 +59,20 @@ test('inline client discovery must match the client server name', async (t) => {
   await assert.rejects(validate(f.dir), /client discovery base_url must use https/);
 });
 
+test('missing client discovery endpoint fails instead of being skipped', async (t) => {
+  const f = await fixture(t);
+  const module = await f.read('nixos/module.nix');
+  await f.write('nixos/module.nix', module.replace(/locations\."\/.well-known\/matrix\/client"\.extraConfig = ''[\s\S]*?'';/, ''));
+  await assert.rejects(validate(f.dir), /nixos\/module\.nix client discovery endpoint is missing/);
+});
+
+test('missing server discovery endpoint fails instead of being skipped', async (t) => {
+  const f = await fixture(t);
+  const module = await f.read('nixos/module.nix');
+  await f.write('nixos/module.nix', module.replace(/locations\."\/.well-known\/matrix\/server"\.extraConfig = ''[\s\S]*?'';/, ''));
+  await assert.rejects(validate(f.dir), /nixos\/module\.nix server discovery endpoint is missing/);
+});
+
 test('web and docs page domains must agree with configured homeserver', async (t) => {
   const f = await fixture(t);
   await f.write('docs/index.html', (await f.read('docs/index.html')).replaceAll('matrix.example.org', 'other.example.org'));
