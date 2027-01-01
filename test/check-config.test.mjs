@@ -47,6 +47,18 @@ test('HTTP client homeserver URLs fail', async (t) => {
   await assert.rejects(validate(f.dir), /base_url must use https/);
 });
 
+for (const [part, expected] of [
+  ['https://user:secret@matrix.example.org', /base_url must not contain credentials/],
+  ['https://matrix.example.org?token=private', /base_url must not contain a query string/],
+  ['https://matrix.example.org#private', /base_url must not contain a fragment/],
+]) {
+  test(`client homeserver URL rejects ${expected.source}`, async (t) => {
+    const f = await fixture(t);
+    await f.write('web/config.json', (await f.read('web/config.json')).replace('https://matrix.example.org', part));
+    await assert.rejects(validate(f.dir), expected);
+  });
+}
+
 test('URL host and declared server name must match', async (t) => {
   const f = await fixture(t);
   await f.write('web/config.json', (await f.read('web/config.json')).replace('"server_name":"matrix.example.org"', '"server_name":"wrong.example.org"'));
@@ -57,6 +69,13 @@ test('inline client discovery must match the client server name', async (t) => {
   const f = await fixture(t);
   await f.write('nixos/module.nix', (await f.read('nixos/module.nix')).replace('https://${cfg.serverName}', 'http://${cfg.serverName}'));
   await assert.rejects(validate(f.dir), /client discovery base_url must use https/);
+});
+
+test('inline client discovery rejects credentials, query, and fragment components', async (t) => {
+  const f = await fixture(t);
+  const module = await f.read('nixos/module.nix');
+  await f.write('nixos/module.nix', module.replace('https://${cfg.serverName}', 'https://user:secret@${cfg.serverName}?token=private#fragment'));
+  await assert.rejects(validate(f.dir), /client discovery base_url must not contain credentials/);
 });
 
 test('missing client discovery endpoint fails instead of being skipped', async (t) => {

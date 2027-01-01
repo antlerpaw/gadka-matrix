@@ -11,6 +11,13 @@ function parseJson(text, label) {
   catch (error) { fail(`${label} is malformed JSON: ${error.message}`); }
 }
 
+function validateHomeserverUrl(url, label) {
+  if (url.protocol !== 'https:') fail(`${label} must use https, got ${url.protocol}//`);
+  if (url.username || url.password) fail(`${label} must not contain credentials`);
+  if (url.search) fail(`${label} must not contain a query string`);
+  if (url.hash) fail(`${label} must not contain a fragment`);
+}
+
 function homeserver(config, label) {
   const hs = config?.default_server_config?.['m.homeserver'];
   if (!hs || typeof hs !== 'object') fail(`${label} is missing default_server_config["m.homeserver"]`);
@@ -19,7 +26,7 @@ function homeserver(config, label) {
   let url;
   try { url = new URL(hs.base_url); }
   catch { fail(`${label} has invalid base_url: ${hs.base_url}`); }
-  if (url.protocol !== 'https:') fail(`${label} base_url must use https, got ${url.protocol}//`);
+  validateHomeserverUrl(url, `${label} base_url`);
   if (url.hostname !== hs.server_name) fail(`${label} base_url host ${url.hostname} does not match server_name ${hs.server_name}`);
   return hs.server_name;
 }
@@ -65,7 +72,7 @@ export async function validate(rootDir = root) {
       if (typeof base !== 'string') fail('nixos/module.nix client discovery has no m.homeserver.base_url');
       let url;
       try { url = new URL(base); } catch { fail(`nixos/module.nix client discovery has invalid base_url: ${base}`); }
-      if (url.protocol !== 'https:') fail(`nixos/module.nix client discovery base_url must use https, got ${url.protocol}//`);
+      validateHomeserverUrl(url, 'nixos/module.nix client discovery base_url');
       if (url.hostname !== webServer && url.hostname !== '${cfg.servername}') fail(`nixos/module.nix client discovery host ${url.hostname} does not match web server_name ${webServer}`);
     } else {
       const server = discovery?.['m.server'];
