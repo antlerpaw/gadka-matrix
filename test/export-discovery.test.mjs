@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { buildDiscovery, exportDiscovery } from '../scripts/export-discovery.mjs';
+import { buildDiscovery, exportDiscovery, writeDiscovery } from '../scripts/export-discovery.mjs';
 
 const example = {
   default_server_config: {
@@ -55,4 +56,32 @@ test('reports invalid input files clearly', async (t) => {
   const file = path.join(dir, 'config.json');
   await writeFile(file, '{bad');
   await assert.rejects(exportDiscovery(file), /cannot read valid JSON/);
+});
+
+test('writes both deployable well-known endpoints and replaces existing content', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'gadka-well-known-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const matrixDir = path.join(dir, '.well-known', 'matrix');
+  await mkdir(matrixDir, { recursive: true });
+  await writeFile(path.join(matrixDir, 'client'), 'stale');
+  const paths = await writeDiscovery(buildDiscovery(example), dir);
+  assert.deepEqual(paths, [path.join(matrixDir, 'client'), path.join(matrixDir, 'server')]);
+  assert.deepEqual(JSON.parse(await readFile(paths[0], 'utf8')), { 'm.homeserver': { base_url: 'https://matrix.example.org' } });
+  assert.deepEqual(JSON.parse(await readFile(paths[1], 'utf8')), { 'm.server': 'matrix.example.org:443' });
+  assert.match(await readFile(paths[0], 'utf8'), /\n$/);
+});
+
+test('rejects incomplete discovery and missing output directory argument', async () => {
+  await assert.rejects(writeDiscovery({ client: {} }, '/tmp/gadka-out'), /brak poprawnych danych discovery/);
+  const cli = spawnSync(process.execPath, [new URL('../scripts/export-discovery.mjs', import.meta.url).pathname, '--write'], { encoding: 'utf8' });
+  assert.notEqual(cli.status, 0);
+  assert.match(cli.stderr, /użycie: node scripts\/export-discovery\.mjs --write KATALOG/);
+});
+
+test('reports output path write failures in Polish', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'gadka-well-known-file-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const blocked = path.join(dir, 'file');
+  await writeFile(blocked, 'not a directory');
+  await assert.rejects(writeDiscovery(buildDiscovery(example), blocked), /nie udało się zapisać plików discovery/);
 });

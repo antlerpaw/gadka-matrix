@@ -73,6 +73,14 @@ node scripts/check-config.mjs
 node --test test/*.test.mjs
 ```
 
+Generate the two Matrix well-known files for a static host from `web/config.json` (or pass a config path as the final argument):
+
+```sh
+node scripts/export-discovery.mjs --write ./public
+```
+
+This writes `public/.well-known/matrix/client` and `public/.well-known/matrix/server` as formatted JSON. The output directory is created when needed; an existing endpoint file is replaced.
+
 The validator treats the checked-in `example.org` values as an example deployment and checks that all references agree. If you replace the client config with a real domain, update the matching docs page/config references too; stale example domains then fail validation.
 
 ```sh

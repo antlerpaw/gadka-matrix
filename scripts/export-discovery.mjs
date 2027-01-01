@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,12 +50,46 @@ export async function exportDiscovery(configPath = path.join(root, 'web/config.j
   return buildDiscovery(config);
 }
 
+/** Write ready-to-serve Matrix well-known files below outputDir. */
+export async function writeDiscovery(discovery, outputDir) {
+  if (typeof outputDir !== 'string' || !outputDir.trim()) fail('katalog wyjściowy musi być podany');
+  if (!discovery || typeof discovery !== 'object' || !discovery.client || !discovery.server) {
+    fail('brak poprawnych danych discovery; użyj buildDiscovery lub exportDiscovery');
+  }
+  const targets = [
+    ['client', path.join(outputDir, '.well-known', 'matrix', 'client')],
+    ['server', path.join(outputDir, '.well-known', 'matrix', 'server')],
+  ];
+  const staged = [];
+  try {
+    await mkdir(path.join(outputDir, '.well-known', 'matrix'), { recursive: true });
+    for (const [key, target] of targets) {
+      const temporary = `${target}.tmp-${process.pid}-${staged.length}`;
+      await writeFile(temporary, `${JSON.stringify(discovery[key], null, 2)}\n`, { flag: 'wx' });
+      staged.push({ temporary, target });
+    }
+    for (const file of staged) await rename(file.temporary, file.target);
+  } catch (error) {
+    await Promise.all(staged.map(({ temporary }) => rm(temporary, { force: true }).catch(() => {})));
+    fail(`nie udało się zapisać plików discovery: ${error.message}`);
+  }
+  return targets.map(([, target]) => target);
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const discovery = await exportDiscovery(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
-    console.log(JSON.stringify(discovery, null, 2));
+    if (process.argv[2] === '--write') {
+      if (!process.argv[3]) fail('użycie: node scripts/export-discovery.mjs --write KATALOG [CONFIG.json]');
+      const outputDir = path.resolve(process.argv[3]);
+      const configPath = process.argv[4] ? path.resolve(process.argv[4]) : undefined;
+      const files = await writeDiscovery(await exportDiscovery(configPath), outputDir);
+      console.log(`Zapisano pliki Matrix discovery:\n${files.join('\n')}`);
+    } else {
+      const discovery = await exportDiscovery(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
+      console.log(JSON.stringify(discovery, null, 2));
+    }
   } catch (error) {
-    console.error(`Discovery export failed: ${error.message}`);
+    console.error(`Eksport discovery nie powiódł się: ${error.message}`);
     process.exitCode = 1;
   }
 }
