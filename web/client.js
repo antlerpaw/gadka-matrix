@@ -10,6 +10,46 @@ export function getHomeserverUrl(value) {
   return { url: url.origin + url.pathname.replace(/\/+$/, '') };
 }
 
+const serverNamePattern = /^(?:\[[0-9a-f:.]+\]|[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?::[1-9][0-9]{0,4})?$/i;
+const localpartPattern = /^[a-z0-9._=/-]+$/i;
+
+function splitMatrixId(value, sigil) {
+  if (typeof value !== 'string' || value.length < 4 || value[0] !== sigil) return null;
+  const colon = value.indexOf(':', 1);
+  if (colon < 2 || colon === value.length - 1) return null;
+  const localpart = value.slice(1, colon);
+  const serverName = value.slice(colon + 1);
+  if (!localpartPattern.test(localpart) || !serverNamePattern.test(serverName)) return null;
+  const portMatch = serverName.match(/:(\d+)$/);
+  if (portMatch && Number(portMatch[1]) > 65535) return null;
+  return { localpart, serverName };
+}
+
+export function isMatrixUserId(value) {
+  return splitMatrixId(value, '@') !== null;
+}
+
+export function isMatrixRoomId(value) {
+  return splitMatrixId(value, '!') !== null;
+}
+
+export function isMatrixRoomAlias(value) {
+  return splitMatrixId(value, '#') !== null;
+}
+
+export function isMatrixEventId(value) {
+  return typeof value === 'string' && /^\$[a-z0-9._~/-]+(?::[a-z0-9.-]+(?::[1-9][0-9]{0,4})?)?$/i.test(value);
+}
+
+export function buildMatrixToUrl({ room, event } = {}) {
+  const roomId = isMatrixRoomId(room) ? room : isMatrixRoomAlias(room) ? room : null;
+  if (!roomId) return { error: 'Enter a valid Matrix room ID or room alias.' };
+  if (event !== undefined && !isMatrixEventId(event)) return { error: 'Enter a valid Matrix event ID.' };
+  const encodeId = (id) => encodeURIComponent(id).replace(/%21/gi, '!');
+  const path = `https://matrix.to/#/${encodeId(roomId)}${event === undefined ? '' : `/${encodeId(event)}`}`;
+  return { url: path };
+}
+
 if (typeof document !== 'undefined') {
   const hsInput = document.getElementById('hs');
   const hsError = document.getElementById('hs-error');

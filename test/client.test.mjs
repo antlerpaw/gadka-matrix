@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { getHomeserverUrl } from '../web/client.js';
+import { getHomeserverUrl, isMatrixUserId, isMatrixRoomId, isMatrixRoomAlias, isMatrixEventId, buildMatrixToUrl } from '../web/client.js';
 
 test('accepts and normalizes a secure homeserver URL', () => {
   assert.deepEqual(getHomeserverUrl('  https://matrix.example.org/  '), { url: 'https://matrix.example.org' });
@@ -30,5 +30,32 @@ test('both published pages load their matching client module', async () => {
     const client = await readFile(new URL(`../${page}/client.js`, import.meta.url), 'utf8');
     assert.match(html, /<script type="module" src="client\.js"><\/script>/);
     assert.match(client, /export function getHomeserverUrl/);
+    assert.match(client, /export function buildMatrixToUrl/);
   }
+});
+
+test('validates Matrix user, room, alias and event identifiers', () => {
+  assert.equal(isMatrixUserId('@alice:matrix.example.org'), true);
+  assert.equal(isMatrixRoomId('!room-1:matrix.example.org:8448'), true);
+  assert.equal(isMatrixRoomAlias('#gadka:matrix.example.org'), true);
+  assert.equal(isMatrixEventId('$event_1:matrix.example.org'), true);
+  assert.equal(isMatrixEventId('$opaque-event'), true);
+  for (const invalid of ['', '@:example.org', '@alice', '@alice:bad host', '@alice:example.org:0', '!room:example.org:70000']) {
+    assert.equal(isMatrixUserId(invalid), false, invalid);
+    assert.equal(isMatrixRoomId(invalid), false, invalid);
+    assert.equal(isMatrixRoomAlias(invalid), false, invalid);
+  }
+  assert.equal(isMatrixEventId('$bad event'), false);
+  assert.equal(isMatrixEventId(null), false);
+});
+
+test('builds encoded matrix.to room and event links', () => {
+  assert.deepEqual(buildMatrixToUrl({ room: '#gadka:matrix.example.org' }), {
+    url: 'https://matrix.to/#/%23gadka%3Amatrix.example.org',
+  });
+  assert.deepEqual(buildMatrixToUrl({ room: '!room:matrix.example.org', event: '$event:matrix.example.org' }), {
+    url: 'https://matrix.to/#/!room%3Amatrix.example.org/%24event%3Amatrix.example.org',
+  });
+  assert.match(buildMatrixToUrl({ room: '#gadka:matrix.example.org?x=1' }).error, /valid Matrix room/);
+  assert.match(buildMatrixToUrl({ room: '!room:matrix.example.org', event: '$bad event' }).error, /valid Matrix event/);
 });
