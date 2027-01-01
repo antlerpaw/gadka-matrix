@@ -31,6 +31,20 @@ test('both published pages load their matching client module', async () => {
     assert.match(html, /<script type="module" src="client\.js"><\/script>/);
     assert.match(client, /export function getHomeserverUrl/);
     assert.match(client, /export function buildMatrixToUrl/);
+    assert.match(html, /id="open-matrix-link"/);
+    assert.match(html, /id="matrix-link-error"/);
+    assert.match(client, /function updateMatrixLink\(\)/);
+    assert.match(client, /matrixLink\.removeAttribute\('href'\)/);
+  }
+});
+
+test('matrix link form exposes the default room and safe external link attributes', async () => {
+  for (const page of ['web', 'docs']) {
+    const html = await readFile(new URL(`../${page}/index.html`, import.meta.url), 'utf8');
+    assert.match(html, /id="room"[^>]*value="#gadka:matrix\.example\.org"/);
+    assert.match(html, /id="event"/);
+    assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+    assert.match(html, /id="matrix-link-result" hidden/);
   }
 });
 

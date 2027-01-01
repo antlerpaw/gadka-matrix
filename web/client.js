@@ -78,4 +78,29 @@ if (typeof document !== 'undefined') {
   hsInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') openElement();
   });
+
+  const roomInput = document.getElementById('room');
+  const eventInput = document.getElementById('event');
+  const matrixError = document.getElementById('matrix-link-error');
+  const matrixResult = document.getElementById('matrix-link-result');
+  const matrixLink = document.getElementById('matrix-link');
+  function updateMatrixLink() {
+    const room = roomInput.value.trim();
+    const event = eventInput.value.trim();
+    const result = buildMatrixToUrl({ room, ...(event ? { event } : {}) });
+    if (result.error) {
+      matrixError.textContent = result.error;
+      roomInput.setAttribute('aria-invalid', String(!isMatrixRoomId(room) && !isMatrixRoomAlias(room)));
+      eventInput.setAttribute('aria-invalid', String(Boolean(event) && !isMatrixEventId(event)));
+      matrixResult.hidden = true;
+      matrixLink.removeAttribute('href');
+      return;
+    }
+    matrixError.textContent = '';
+    roomInput.removeAttribute('aria-invalid');
+    eventInput.removeAttribute('aria-invalid');
+    matrixLink.href = result.url;
+    matrixResult.hidden = false;
+  }
+  document.getElementById('open-matrix-link').addEventListener('click', updateMatrixLink);
 }
