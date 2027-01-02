@@ -21,6 +21,13 @@ button{padding:10px 16px;border-radius:8px;border:0;background:#f9a8d4;color:#11
 <button id="open">Open Element Web</button>
 <p id="hs-error" class="error" role="alert" aria-live="polite"></p>
 <p>Room: <code>#gadka:matrix.example.org</code> after deploy. Replace example.org with the real domain.</p>
+<h2>Open a Matrix profile</h2>
+<form id="user-link-form">
+<label>Matrix user ID<input id="user" type="text" autocomplete="off" spellcheck="false" placeholder="@user:matrix.example.org" aria-describedby="user-link-error"></label>
+<button type="submit">Build profile link</button>
+</form>
+<p id="user-link-error" class="error" role="alert" aria-live="polite"></p>
+<p id="user-link-result" hidden><a id="user-link" target="_blank" rel="noopener noreferrer">Open profile in Matrix</a></p>
 <h2>Open a Matrix room or event</h2>
 <form id="matrix-link-form">
 <label>Room ID or alias<input id="room" type="text" autocomplete="off" spellcheck="false" value="#gadka:matrix.example.org" aria-describedby="matrix-link-error"></label>

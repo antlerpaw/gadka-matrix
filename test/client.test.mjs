@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { getHomeserverUrl, isMatrixUserId, isMatrixRoomId, isMatrixRoomAlias, isMatrixEventId, buildMatrixToUrl } from '../web/client.js';
+import { getHomeserverUrl, isMatrixUserId, isMatrixRoomId, isMatrixRoomAlias, isMatrixEventId, buildMatrixProfileUrl, buildMatrixToUrl } from '../web/client.js';
 
 test('accepts and normalizes a secure homeserver URL', () => {
   assert.deepEqual(getHomeserverUrl('  https://matrix.example.org/  '), { url: 'https://matrix.example.org' });
@@ -85,7 +85,7 @@ test('room link form submits and clears stale results and errors when edited', a
     dispatch(type, event = {}) { this.listeners[type](event); }
   }
   for (const page of ['web', 'docs']) {
-    const elements = Object.fromEntries(['hs', 'hs-error', 'open', 'room', 'event', 'matrix-link-error', 'matrix-link-result', 'matrix-link', 'matrix-link-form'].map(id => [id, new Element()]));
+    const elements = Object.fromEntries(['hs', 'hs-error', 'open', 'room', 'event', 'matrix-link-error', 'matrix-link-result', 'matrix-link', 'matrix-link-form', 'user', 'user-link-error', 'user-link-result', 'user-link', 'user-link-form'].map(id => [id, new Element()]));
     globalThis.document = { getElementById: id => elements[id] };
     try {
       await import(`../${page}/client.js?form-test`);
@@ -116,5 +116,60 @@ test('room link form submits and clears stale results and errors when edited', a
     } finally {
       delete globalThis.document;
     }
+  }
+});
+
+
+test('builds profile links only for valid Matrix user IDs', () => {
+  assert.deepEqual(buildMatrixProfileUrl('@user:matrix.example.org'), {
+    url: 'https://matrix.to/#/%40user%3Amatrix.example.org',
+  });
+  assert.deepEqual(buildMatrixProfileUrl('@name/part:example.org:8448'), {
+    url: 'https://matrix.to/#/%40name%2Fpart%3Aexample.org%3A8448',
+  });
+  for (const invalid of ['', '@user', '#room:example.org', '@user:example.org?x=1', null]) {
+    assert.match(buildMatrixProfileUrl(invalid).error, /valid Matrix user ID/);
+  }
+});
+
+test('profile form validates, builds and clears links on both pages', async () => {
+  class Element {
+    constructor() { this.value = ''; this.textContent = ''; this.hidden = false; this.attributes = {}; this.listeners = {}; this.focused = false; }
+    addEventListener(type, handler) { this.listeners[type] = handler; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    removeAttribute(name) { delete this.attributes[name]; if (name === 'href') this.href = ''; }
+    focus() { this.focused = true; }
+    dispatch(type, event = {}) { this.listeners[type](event); }
+  }
+  for (const page of ['web', 'docs']) {
+    const ids = ['hs', 'hs-error', 'open', 'room', 'event', 'matrix-link-error', 'matrix-link-result', 'matrix-link', 'matrix-link-form', 'user', 'user-link-error', 'user-link-result', 'user-link', 'user-link-form'];
+    const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    const html = await readFile(new URL(`../${page}/index.html`, import.meta.url), 'utf8');
+    assert.match(html, /id="user-link-result" hidden/);
+    assert.match(html, /id="user-link" target="_blank" rel="noopener noreferrer"/);
+    globalThis.document = { getElementById: id => elements[id] };
+    try {
+      await import(`../${page}/client.js?profile-test`);
+      let prevented = false;
+      const submit = () => elements['user-link-form'].dispatch('submit', { preventDefault() { prevented = true; } });
+      submit();
+      assert.equal(prevented, true);
+      assert.equal(elements.user.attributes['aria-invalid'], 'true');
+      assert.equal(elements.user.focused, true);
+      assert.ok(elements['user-link-error'].textContent);
+      elements.user.value = '  @user:matrix.example.org  ';
+      elements.user.dispatch('input');
+      assert.equal(elements['user-link-error'].textContent, '');
+      submit();
+      assert.equal(elements['user-link-result'].hidden, false);
+      assert.equal(elements['user-link'].href, 'https://matrix.to/#/%40user%3Amatrix.example.org');
+      elements.user.value = 'invalid';
+      elements.user.dispatch('input');
+      assert.equal(elements['user-link-result'].hidden, true);
+      assert.equal(elements['user-link'].href, '');
+      submit();
+      assert.equal(elements['user-link-result'].hidden, true);
+      assert.ok(elements['user-link-error'].textContent);
+    } finally { delete globalThis.document; }
   }
 });

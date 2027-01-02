@@ -41,6 +41,11 @@ export function isMatrixEventId(value) {
   return typeof value === 'string' && /^\$[a-z0-9._~/-]+(?::[a-z0-9.-]+(?::[1-9][0-9]{0,4})?)?$/i.test(value);
 }
 
+export function buildMatrixProfileUrl(user) {
+  if (!isMatrixUserId(user)) return { error: 'Enter a valid Matrix user ID.' };
+  return { url: `https://matrix.to/#/${encodeURIComponent(user)}` };
+}
+
 export function buildMatrixToUrl({ room, event } = {}) {
   const roomId = isMatrixRoomId(room) ? room : isMatrixRoomAlias(room) ? room : null;
   if (!roomId) return { error: 'Enter a valid Matrix room ID or room alias.' };
@@ -77,6 +82,33 @@ if (typeof document !== 'undefined') {
   });
   hsInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') openElement();
+  });
+
+  const userInput = document.getElementById('user');
+  const userError = document.getElementById('user-link-error');
+  const userResult = document.getElementById('user-link-result');
+  const userLink = document.getElementById('user-link');
+  document.getElementById('user-link-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const result = buildMatrixProfileUrl(userInput.value.trim());
+    if (result.error) {
+      userError.textContent = result.error;
+      userInput.setAttribute('aria-invalid', 'true');
+      userResult.hidden = true;
+      userLink.removeAttribute('href');
+      userInput.focus();
+      return;
+    }
+    userError.textContent = '';
+    userInput.removeAttribute('aria-invalid');
+    userLink.href = result.url;
+    userResult.hidden = false;
+  });
+  userInput.addEventListener('input', () => {
+    userResult.hidden = true;
+    userLink.removeAttribute('href');
+    userError.textContent = '';
+    userInput.removeAttribute('aria-invalid');
   });
 
   const roomInput = document.getElementById('room');
