@@ -103,3 +103,11 @@ node scripts/validate-discovery.mjs --json server ./public/.well-known/matrix/se
 ```
 
 The client homeserver URL must use HTTPS and have no path; a trailing slash is accepted with a warning. Optional identity server and MSC3575 proxy URLs must use HTTPS and may include paths. Server delegation must contain a host and port (1–65535), with IPv6 addresses in brackets. Extra fields produce warnings. Diagnostics are in Polish; `--json` returns an object with `valid`, `errors`, and `warnings`. The exit code is 0 when valid, including warnings, and 1 on errors. This checks file contents locally, not HTTP headers or network availability.
+
+Compare two discovery files of the same type before deployment:
+
+```sh
+node scripts/validate-discovery.mjs --diff --json client ./old/client ./new/client
+```
+
+Both files are validated first. The report lists added, removed and changed values using JSON Pointer paths; object key order is ignored and arrays are reported as whole values. Warnings do not prevent comparison. Exit code 0 means valid and identical, while 1 means differences or an error. Without `--json`, each change is printed as a JSON object.

@@ -55,3 +55,45 @@ test('CLI zwraca JSON i właściwe kody wyjścia', async (t) => {
   assert.equal(run.status, 1);
   assert.match(JSON.parse(run.stdout).errors[0], /Użycie/);
 });
+
+test('diff compares JSON objects without depending on key order', async () => {
+  const { diffDiscovery } = await import('../scripts/validate-discovery.mjs');
+  assert.deepEqual(diffDiscovery({ x: [{ a: 1, b: 2 }] }, { x: [{ b: 2, a: 1 }] }), []);
+  assert.deepEqual(diffDiscovery({ 'a/b~c': 1, removed: null }, { 'a/b~c': 2, added: false }), [
+    { path: '/a~1b~0c', kind: 'changed', before: 1, after: 2 },
+    { path: '/added', kind: 'added', after: false },
+    { path: '/removed', kind: 'removed', before: null },
+  ]);
+  assert.deepEqual(diffDiscovery({ list: [1] }, { list: [2] }), [
+    { path: '/list', kind: 'changed', before: [1], after: [2] },
+  ]);
+});
+
+test('diff CLI validates both files and reports equality, changes and errors', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'gadka-diff-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const first = path.join(dir, 'first');
+  const second = path.join(dir, 'second');
+  const script = new URL('../scripts/validate-discovery.mjs', import.meta.url).pathname;
+  const run = (...args) => spawnSync(process.execPath, [script, '--diff', '--json', ...args], { encoding: 'utf8' });
+  await writeFile(first, JSON.stringify(client('https://matrix.example.org')));
+  await writeFile(second, JSON.stringify(client('https://matrix.example.org')));
+  let result = run('client', first, second);
+  assert.equal(result.status, 0);
+  assert.equal(JSON.parse(result.stdout).equal, true);
+  await writeFile(second, JSON.stringify(client('https://other.example.org/')));
+  result = run('client', first, second);
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.valid, true);
+  assert.equal(report.warnings.length, 1);
+  assert.equal(report.changes[0].path, '/m.homeserver/base_url');
+  await writeFile(second, '{');
+  result = run('client', first, second);
+  assert.equal(result.status, 1);
+  assert.match(JSON.parse(result.stdout).errors[0], /JSON/);
+  result = run('server', first, path.join(dir, 'missing'));
+  assert.equal(JSON.parse(result.stdout).errors.length, 2);
+  result = run('client', first);
+  assert.match(JSON.parse(result.stdout).errors[0], /Użycie/);
+});
