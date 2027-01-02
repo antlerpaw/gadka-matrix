@@ -73,3 +73,48 @@ test('builds encoded matrix.to room and event links', () => {
   assert.match(buildMatrixToUrl({ room: '#gadka:matrix.example.org?x=1' }).error, /valid Matrix room/);
   assert.match(buildMatrixToUrl({ room: '!room:matrix.example.org', event: '$bad event' }).error, /valid Matrix event/);
 });
+
+test('room link form submits and clears stale results and errors when edited', async () => {
+  class Element {
+    constructor() { this.value = ''; this.textContent = ''; this.hidden = false; this.attributes = {}; this.listeners = {}; }
+    addEventListener(type, handler) { this.listeners[type] = handler; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    removeAttribute(name) { delete this.attributes[name]; if (name === 'href') this.href = ''; }
+    hasAttribute(name) { return Object.hasOwn(this.attributes, name); }
+    focus() {}
+    dispatch(type, event = {}) { this.listeners[type](event); }
+  }
+  for (const page of ['web', 'docs']) {
+    const elements = Object.fromEntries(['hs', 'hs-error', 'open', 'room', 'event', 'matrix-link-error', 'matrix-link-result', 'matrix-link', 'matrix-link-form'].map(id => [id, new Element()]));
+    globalThis.document = { getElementById: id => elements[id] };
+    try {
+      await import(`../${page}/client.js?form-test`);
+      elements.room.value = '#gadka:matrix.example.org';
+      let prevented = false;
+      elements['matrix-link-form'].dispatch('submit', { preventDefault() { prevented = true; } });
+      assert.equal(prevented, true);
+      assert.equal(elements['matrix-link-result'].hidden, false);
+      assert.match(elements['matrix-link'].href, /%23gadka/);
+      elements.room.value = 'invalid';
+      elements.room.dispatch('input');
+      assert.equal(elements['matrix-link-result'].hidden, true);
+      assert.equal(elements['matrix-link'].href, '');
+      elements['matrix-link-form'].dispatch('submit', { preventDefault() {} });
+      assert.ok(elements['matrix-link-error'].textContent);
+      assert.equal(elements.room.attributes['aria-invalid'], 'true');
+      elements.event.dispatch('input');
+      assert.equal(elements['matrix-link-error'].textContent, '');
+      assert.equal(elements.room.hasAttribute('aria-invalid'), false);
+      elements.room.value = '!room:matrix.example.org';
+      elements.event.value = '$event';
+      elements['matrix-link-form'].dispatch('submit', { preventDefault() {} });
+      assert.match(elements['matrix-link'].href, /%24event$/);
+      elements.event.value = '$other';
+      elements.event.dispatch('input');
+      assert.equal(elements['matrix-link-result'].hidden, true);
+      assert.equal(elements['matrix-link'].href, '');
+    } finally {
+      delete globalThis.document;
+    }
+  }
+});

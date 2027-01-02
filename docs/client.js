@@ -102,5 +102,17 @@ if (typeof document !== 'undefined') {
     matrixLink.href = result.url;
     matrixResult.hidden = false;
   }
-  document.getElementById('open-matrix-link').addEventListener('click', updateMatrixLink);
+  document.getElementById('matrix-link-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    updateMatrixLink();
+  });
+  for (const input of [roomInput, eventInput]) {
+    input.addEventListener('input', () => {
+      matrixResult.hidden = true;
+      matrixLink.removeAttribute('href');
+      matrixError.textContent = '';
+      roomInput.removeAttribute('aria-invalid');
+      eventInput.removeAttribute('aria-invalid');
+    });
+  }
 }

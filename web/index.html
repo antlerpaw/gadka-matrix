@@ -22,9 +22,11 @@ button{padding:10px 16px;border-radius:8px;border:0;background:#f9a8d4;color:#11
 <p id="hs-error" class="error" role="alert" aria-live="polite"></p>
 <p>Room: <code>#gadka:matrix.example.org</code> after deploy. Replace example.org with the real domain.</p>
 <h2>Open a Matrix room or event</h2>
+<form id="matrix-link-form">
 <label>Room ID or alias<input id="room" type="text" autocomplete="off" spellcheck="false" value="#gadka:matrix.example.org" aria-describedby="matrix-link-error"></label>
 <label>Event ID (optional)<input id="event" type="text" autocomplete="off" spellcheck="false" aria-describedby="matrix-link-error"></label>
-<button id="open-matrix-link" type="button">Build room link</button>
+<button id="open-matrix-link" type="submit">Build room link</button>
+</form>
 <p id="matrix-link-error" class="error" role="alert" aria-live="polite"></p>
 <p id="matrix-link-result" hidden><a id="matrix-link" target="_blank" rel="noopener noreferrer">Open in Matrix</a></p>
 <p><a href="https://github.com/antlerpaw/gadka-matrix">Source and deploy steps</a></p>
