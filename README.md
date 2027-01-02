@@ -94,3 +94,12 @@ Nix was not available in the agent VM when this repo was created, so eval is ver
 ## Rules
 
 English on GitHub. No em dashes. Hand drawn graphics only, no AI generated graphics. Secrets never in this repo.
+
+Validate local Matrix discovery files (for example, before deploying pex i senis):
+
+```sh
+node scripts/validate-discovery.mjs client ./public/.well-known/matrix/client
+node scripts/validate-discovery.mjs --json server ./public/.well-known/matrix/server
+```
+
+The client homeserver URL must use HTTPS and have no path; a trailing slash is accepted with a warning. Optional identity server and MSC3575 proxy URLs must use HTTPS and may include paths. Server delegation must contain a host and port (1–65535), with IPv6 addresses in brackets. Extra fields produce warnings. Diagnostics are in Polish; `--json` returns an object with `valid`, `errors`, and `warnings`. The exit code is 0 when valid, including warnings, and 1 on errors. This checks file contents locally, not HTTP headers or network availability.
